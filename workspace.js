@@ -13,6 +13,7 @@ const github="https://github.com/vigneshkumarkasani/lovi-watcher-backend";
 const api="https://api.github.com/repos/vigneshkumarkasani/lovi-watcher-backend";
 const access="https://github.com/settings/personal-access-tokens/new?name=LOVI+watcher&target_name=vigneshkumarkasani&expires_in=7&contents=read&actions=write";
 const summary=window.IMPORT_SUMMARY;
+let desktop=null;
 let token="",data=null,records=[],page=1,search="",mapping="",year="",busy=false,epoch=0,view="",evidenceSearch="",notice="",isError=false;
 const panel=$("panel");
 const pill=(s,t="")=>'<span class="pill '+t+'">'+e(s)+'</span>';
@@ -45,6 +46,7 @@ function onError(err){
  if(panel.open)$("dialog-error").textContent=msg;else report(msg,true);
 }
 async function request(path,body=null,rawFile=false){
+ if(desktop)return desktop.request(path,body);
  if(!token)throw Error("Connect to GitHub first.");
  const headers={Accept:rawFile?"application/vnd.github.raw+json":"application/vnd.github+json","X-GitHub-Api-Version":"2026-03-10",Authorization:"Bearer "+token};
  if(body)headers["Content-Type"]="application/json";
@@ -66,10 +68,49 @@ async function catalog(bytes){
  return rows.map(r=>({...r,terms:[r.cve_id,r.cve_vul_description,r.source_batch,r.reason,r.research_status,...r.cpes.map(x=>x.cpe)].join(" ").toLowerCase()}));
 }
 function disconnect(){
- epoch++;token="";data=null;records=[];search="";mapping="";year="";evidenceSearch="";page=1;busy=false;
+ epoch++;desktop=null;token="";data=null;records=[];search="";mapping="";year="";evidenceSearch="";page=1;busy=false;
  panel.close();$("panel-body").replaceChildren();report("");render();
 }
+async function loadPrivate(version){
+ const repo=await (await request("")).json();
+ if(!repo.private||repo.id!==1513919778)throw Error("Private repository check failed.");
+ if(version!==epoch)return;
+ const snapshot=await readState();
+ if(version!==epoch)return;
+ const r=await request("/contents/data/input/sample_500_cve_cpe.json?ref=main",null,true);
+ const rows=await catalog(await r.arrayBuffer());
+ if(version!==epoch)return;
+ data=snapshot;records=rows;
+ window.LoviPC?.remember(!!desktop);
+ panel.close();render();
+ report((desktop?"Connected as "+repo.login+" on this PC.":"Private workspace connected.")+" All "+rows.length+" records remain unconfirmed.");
+}
 function signIn(){
+ epoch++;desktop=null;token="";
+ if(!window.LoviPC)return tokenLogin();
+ const other=location.protocol==="https:"?button("Use a temporary token","tokenLogin"):"";
+ show("Connect GitHub",'<div class="stack"><h3>Use your Windows GitHub sign-in</h3><p>Connect through the LOVI helper on this PC to run research and review updates. This browser will reconnect automatically until you disconnect.</p><p>Use this option only in your own browser profile. The GitHub credential stays on this computer.</p><div class="actions">'+button("Connect on this PC","pcLogin","","primary")+other+'</div>'+button("Forget this browser","forget","","aslink")+'</div>');
+}
+async function pcLogin(automatic=false){
+ const version=++epoch;
+ token="";desktop=null;
+ if(automatic)report("Reconnecting to your GitHub workspace on this PC…");
+ else show("Connect on this PC","<p>Checking this browser’s pairing…</p>");
+ let device;
+ try{
+  device=await window.LoviPC.identity(!automatic);
+  if(version!==epoch)return;
+  desktop=device;
+  await loadPrivate(version);
+ }catch(err){
+  if(version!==epoch)return;
+  desktop=null;
+  if(automatic||!panel.open){report(err.message+" Use Connect GitHub to retry.",true);return}
+  const hint=device?'<div class="card"><h3>Pair this browser once</h3><p>Open Pair LOVI.cmd in your LOVI project folder on this PC. Enter this public browser ID and then choose Retry.</p><pre>'+e(device.id)+'</pre><p>Pair only your own browser. The ID identifies a public key and contains no GitHub credentials.</p></div>':"";
+  show("Connect on this PC",'<div class="stack"><p>'+e(err.message)+'</p>'+hint+'<div class="actions">'+button("Retry","pcLogin","","primary")+button("Back","connect")+'</div></div>');
+ }
+}
+function tokenLogin(){
  if(location.protocol!=="https:"||location.hostname!=="vigneshkumarkasani.github.io")throw Error("Use the published HTTPS dashboard to sign in.");
  show("Connect private workspace",'<div class="stack"><p>Use a fine-grained GitHub token for '+link("lovi-watcher-backend",github)+'. Select <b>Only select repositories</b> and choose only that repository.</p><div class="card">'+line("Contents","Read-only")+line("Actions","Read and write")+'</div><p>'+link("Set up a fine-grained token on GitHub",access)+'</p><form id="login" class="stack" autocomplete="off"><label>Session token<input id="secret" type="password" required autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label><p>The token goes directly to api.github.com. It stays in memory until you disconnect or reload. Never use a classic or all-repository token.</p><button class="primary" type="submit">Connect to GitHub</button></form></div>');
  $("login").onsubmit=async event=>{
@@ -80,13 +121,7 @@ function signIn(){
   const version=++epoch;
   const submit=event.currentTarget.querySelector("button");submit.disabled=true;submit.textContent="Connecting…";
   try{
-   const repo=await (await request("")).json();
-   if(!repo.private||repo.id!==1513919778)throw Error("Private repository check failed.");
-   const snapshot=await readState();
-   const r=await request("/contents/data/input/sample_500_cve_cpe.json?ref=main",null,true);
-   const rows=await catalog(await r.arrayBuffer());
-   if(version!==epoch)return;
-   data=snapshot;records=rows;panel.close();render();report("Private workspace connected. All "+rows.length+" records remain unconfirmed.");
+   await loadPrivate(version);
   }catch(err){if(version===epoch){token="";onError(err);submit.disabled=false;submit.textContent="Connect to GitHub"}}
  };
 }
@@ -96,7 +131,7 @@ async function sync(){
  if(v===epoch){data=next;render();report("Latest private state loaded.")}
 }
 async function dispatch(body){
- if(busy||!data||!token)throw Error("Connect and wait for the current job to finish.");
+ if(busy||!data||(!desktop&&!token))throw Error("Connect and wait for the current job to finish.");
  const v=epoch,id=crypto.randomUUID();
  panel.close();busy=true;render();report("Sending your request to the private Python worker…");
  try{
@@ -221,7 +256,7 @@ function render(){
  document.title=names[view]+" · LOVI";
  const groups={overview:"Monitoring",tracker:"Research",history:"Operations"};
  $("nav").innerHTML=Object.entries(names).map(([k,label])=>(groups[k]?'<div class="group">'+groups[k]+'</div>':"")+'<a href="#'+k+'" '+(view===k?'class="active" aria-current="page"':"")+'>'+ico(k)+e(label)+(k==="reviews"&&data?.metrics.pending?'<em>'+data.metrics.pending+'</em>':"")+'</a>').join("");
- $("actions").innerHTML=data?pill("Connected","green")+button("Refresh","refresh")+button("Disconnect","disconnect"):pill(records.length?"Local catalog":"Private backend","blue")+(view==="watchlist"||(records.length&&view==="explorer")?connection():"");
+ $("actions").innerHTML=data?pill(desktop?"Connected · This PC":"Connected","green")+button("Refresh","refresh")+button("Disconnect","disconnect"):pill(records.length?"Local catalog":"Private backend","blue")+(view==="watchlist"||(records.length&&view==="explorer")?connection():"");
  if(view==="overview")$("body").innerHTML=overview();
  else if(view==="explorer")$("body").innerHTML=explorer();
  else if(view==="watchlist")$("body").innerHTML=empty("No confirmed zero-days","All "+summary.unconfirmed+" imported records are unconfirmed. Manual research does not enroll a CVE in monitoring.",go("Explore CVEs","explorer","primary"));
@@ -236,7 +271,9 @@ function render(){
  document.querySelectorAll('[data-do="review"],[data-do="refresh"]').forEach(b=>b.disabled=busy);
 }
 const operations={
- connect:signIn,refresh:sync,disconnect,dismiss:()=>report(""),file:()=>$("file").click(),
+ connect:signIn,tokenLogin,pcLogin:()=>pcLogin(false),
+ forget:async()=>{await window.LoviPC.forget();disconnect();report("Browser pairing removed. You can pair again with a new browser ID.")},
+ refresh:sync,disconnect:()=>{window.LoviPC?.remember(false);disconnect();report("Disconnected. Automatic sign-in is off. Use Connect GitHub to reconnect or forget this browser.")},dismiss:()=>report(""),file:()=>$("file").click(),
  byCve:key=>{evidenceSearch=key;panel.close();location.hash="evidence";render()},
  clearEvidence:()=>{evidenceSearch="";render()},
  inspect,clear:()=>{search=mapping=year="";page=1;render()},
@@ -263,9 +300,11 @@ $("file").onchange=async ev=>{
  }catch(err){onError(err)}
 };
 $("close").onclick=()=>panel.close();
-panel.addEventListener("close",()=>{$("panel-body").replaceChildren();$("dialog-error").textContent=""});
+panel.addEventListener("close",()=>{if(!data&&(desktop||token)){epoch++;desktop=null;token=""} $("panel-body").replaceChildren();$("dialog-error").textContent=""});
 $("menu").onclick=()=>{$("menu").setAttribute("aria-expanded",$("rail").classList.toggle("show")?"true":"false")};
 window.addEventListener("hashchange",()=>{panel.close();render();window.scrollTo(0,0)});
 window.addEventListener("pagehide",disconnect);
+window.addEventListener("pageshow",ev=>{if(ev.persisted&&window.LoviPC?.remembered())pcLogin(true)});
 render();
+if(window.LoviPC?.remembered())pcLogin(true);
 })();

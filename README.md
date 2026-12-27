@@ -6,7 +6,11 @@ GitHub Pages serves the dashboard. The separate private lovi-watcher-backend rep
 
 ## Connect
 
-The repository owner can select **Connect GitHub** and use a short-lived, fine-grained token scoped only to lovi-watcher-backend. Grant **Contents** read-only and **Actions** read and write. The connection dialog links to GitHub with the permissions preselected. Choose the single private repository before generating the token. Enter it only on the trusted HTTPS dashboard. Never share a token in a chat, URL, issue or review. The dashboard uses it in memory only to make calls directly to api.github.com. Disconnect or reload to end the browser session.
+On the owner's Windows PC, run **Start LOVI.cmd** from the private project folder after a restart. Choose **Connect GitHub** and **Connect on this PC**. The first time you use a browser profile, run **Pair LOVI.cmd** from the same folder and enter the public browser ID displayed in the dialog, then choose **Retry**. Pair only your own browser. Keep your GitHub credentials out of the pairing dialog.
+
+The Windows helper checks signed requests from a paired browser on this PC. It uses Git Credential Manager for the owner's private workspace. The browser keeps a non-exportable device key for this site and reconnects on refresh. **Disconnect** turns off automatic sign-in. Choose **Connect GitHub** and **Forget this browser** to remove the key. Run **Stop LOVI.cmd** to stop the helper. The helper stays on the local computer and runs only while started. Anyone using this paired browser profile can act in the dashboard.
+
+For a single session on another device, the repository owner can select **Connect GitHub** and **Use a temporary token**. Use a short-lived, fine-grained token scoped only to lovi-watcher-backend. Grant **Contents** read-only and **Actions** read and write. The connection dialog links to GitHub with the permissions preselected. Choose the single private repository before generating the token. Enter it only on the trusted HTTPS dashboard. Never share a token in a chat, URL, issue or review. The dashboard uses it in memory only to make calls directly to api.github.com. Disconnect or reload to end the browser session.
 
 For read-only exploration, choose **Open local JSON** and select the original sample_500_cve_cpe.json. The dashboard checks the file digest in the browser. This option sends no file contents to GitHub.
 
