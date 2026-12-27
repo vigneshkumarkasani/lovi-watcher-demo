@@ -1,9 +1,20 @@
-# LOVI Zero-Day Watcher · Offline replay
+# LOVI Zero-Day Watcher
 
-[View the dashboard](https://vigneshkumarkasani.github.io/lovi-watcher-demo/)
+[Open the working dashboard](https://vigneshkumarkasani.github.io/lovi-watcher-demo/) · [Fictional walkthrough](https://vigneshkumarkasani.github.io/lovi-watcher-demo/replay.html)
 
-The dashboard replays a recorded, isolated simulation. CVE-2024-3586 is an example identifier. No real zero-day, patch, version, workaround or withdrawal is asserted. The demo reviewer decisions were scripted. No LOVI service was accessed.
+GitHub Pages serves the dashboard. The separate private lovi-watcher-backend repository runs the Python research and review service as on-demand GitHub Actions jobs. The public repository contains page assets, an aggregate import summary and the explicitly fictional walkthrough. The private repository holds the 500 source records, investigation ledger, evidence and decisions.
 
-Use **Replay from start** to review the advisory and the subsequent patch withdrawal. Open **Evidence** for individual findings, **Approvals** for rationales, **LOVI updates** for before-and-after fields or **Runs** for deduplication. The final scan created zero new findings. Replaying a decision changes only the displayed stage in your browser.
+## Connect
 
-Only static assets and the selected fixture events are included here. The original dataset, database files, private notes, credentials and backend remain outside the site. Both the initial import count and unconfirmed count are read-only aggregates from the local verification. All demo source URLs use the reserved .invalid domain.
+The repository owner can select **Connect GitHub** and use a short-lived, fine-grained token scoped only to lovi-watcher-backend. Grant **Contents** read-only and **Actions** read and write. The connection dialog links to GitHub with the permissions preselected. Choose the single private repository before generating the token. Enter it only on the trusted HTTPS dashboard. Never share a token in a chat, URL, issue or review. The dashboard uses it in memory only to make calls directly to api.github.com. Disconnect or reload to end the browser session.
+
+For read-only exploration, choose **Open local JSON** and select the original sample_500_cve_cpe.json. The dashboard checks the file digest in the browser. This option sends no file contents to GitHub.
+
+## Work with live evidence
+
+1. In **CVE Explorer**, find an imported CVE, inspect its mappings and choose **Run live research**. This sends the selected identifier to public advisory providers through the private job. GitHub Actions usage applies. Keep the tab open for automatic refresh, or reconnect later.
+2. In **Research History**, open a source breakdown. A healthy source can legitimately return no actionable evidence.
+3. Inspect the original evidence and check the supporting URL. In **Pending Approvals**, explain the decision and approve or reject it. The reviewer must be the repository owner. A stale state revision fails safely.
+4. Open **Simulated LOVI Updates** to compare before and after, and **System Health** to check the audit trail.
+
+These are one-off investigations of unconfirmed candidates. No dashboard action changes eligibility, enrolls a CVE in automatic monitoring or accesses LOVI. A researcher-approved advisory note alone cannot set a patch or fix flag. The historical walkthrough uses fictional fixtures isolated from the operational dashboard.

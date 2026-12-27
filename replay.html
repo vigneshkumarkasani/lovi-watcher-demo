@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Interactive replay of a fictional remediation workflow. No live CVE findings or LOVI access.">
+<meta name="theme-color" content="#102238">
+<title>LOVI · Remediation replay</title>
+<link rel="icon" href="shield.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script defer src="replay.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap top">
+  <div class="brand"><img src="shield.svg" width="35" height="38" alt=""><strong>LOVI</strong><span>Zero-Day Watcher</span></div>
+  <div class="safe"><i></i> Simulation only</div>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div><div class="kicker">Remediation replay</div>
+      <h1 id="case"></h1>
+      <p>Isolated copy with fictional evidence. No real zero-day or remediation claim.</p>
+    </div>
+    <div id="original"></div>
+  </div>
+  <section class="timeline" aria-label="Replay controls">
+    <div id="steps"></div>
+    <div class="stage"><div aria-live="polite" id="stage-status"></div><button class="primary" id="next"></button></div>
+  </section>
+  <div class="workspace">
+    <section class="card records" aria-label="Research log">
+      <nav id="tabs" aria-label="Demo records"></nav>
+      <div id="content"></div>
+    </section>
+    <aside>
+      <section id="state" class="card"></section>
+      <section id="summary" class="card"></section>
+    </aside>
+  </div>
+  <noscript>Enable JavaScript to view the recorded demo.</noscript>
+  <footer>Offline simulation · No connection to LOVI or public advisory services. All dates and times are UTC.</footer>
+</main>
+<dialog id="details" aria-labelledby="dialog-title"><div class="dhead"><div><div class="kicker" id="dialog-kicker"></div><h2 id="dialog-title"></h2></div><button id="close" aria-label="Close dialog">×</button></div><div id="detail-body"></div></dialog>
+</body>
+</html>

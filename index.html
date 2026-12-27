@@ -4,44 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="description" content="Interactive replay of a fictional remediation workflow. No live CVE findings or LOVI access.">
-<meta name="theme-color" content="#102238">
-<title>LOVI · Remediation replay</title>
-<link rel="icon" href="shield.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
-<script defer src="replay.js"></script>
-<script defer src="app.js"></script>
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src https://api.github.com; object-src 'none'">
+<title>LOVI · Zero-Day Watcher</title>
+<link rel="icon" href="shield.svg">
+<link rel="stylesheet" href="workspace.css">
+<script defer src="catalog-summary.js"></script>
+<script defer src="workspace.js"></script>
 </head>
 <body>
-<header><div class="wrap top">
-  <div class="brand"><img src="shield.svg" width="35" height="38" alt=""><strong>LOVI</strong><span>Zero-Day Watcher</span></div>
-  <div class="safe"><i></i> Simulation only</div>
-</div></header>
-<main class="wrap">
-  <div class="intro">
-    <div><div class="kicker">Remediation replay</div>
-      <h1 id="case"></h1>
-      <p>Isolated copy with fictional evidence. No real zero-day or remediation claim.</p>
-    </div>
-    <div id="original"></div>
-  </div>
-  <section class="timeline" aria-label="Replay controls">
-    <div id="steps"></div>
-    <div class="stage"><div aria-live="polite" id="stage-status"></div><button class="primary" id="next"></button></div>
-  </section>
-  <div class="workspace">
-    <section class="card records" aria-label="Research log">
-      <nav id="tabs" aria-label="Demo records"></nav>
-      <div id="content"></div>
-    </section>
-    <aside>
-      <section id="state" class="card"></section>
-      <section id="summary" class="card"></section>
-    </aside>
-  </div>
-  <noscript>Enable JavaScript to view the recorded demo.</noscript>
-  <footer>Offline simulation · No connection to LOVI or public advisory services. All dates and times are UTC.</footer>
-</main>
-<dialog id="details" aria-labelledby="dialog-title"><div class="dhead"><div><div class="kicker" id="dialog-kicker"></div><h2 id="dialog-title"></h2></div><button id="close" aria-label="Close dialog">×</button></div><div id="detail-body"></div></dialog>
+<header class="mobile"><button id="menu" aria-controls="rail" aria-expanded="false">☰ Menu</button><b>LOVI</b></header>
+<aside id="rail">
+<div class="logo"><img src="shield.svg" width="40" height="44" alt=""><div>LOVI<small>Zero-Day Watcher</small></div></div>
+<nav aria-label="Dashboard" id="nav"></nav>
+<div class="sidebottom"><b>Simulation only</b><span>All LOVI changes stay separate.</span><a href="replay.html">Open fictional walkthrough</a></div>
+</aside>
+<main><div class="wrap">
+<div class="top"><div><div class="kicker">Remediation monitoring</div><h1 id="title">Overview</h1></div><div class="actions" id="actions"></div></div>
+<div role="status" aria-live="polite" id="notice"></div>
+<div id="body"></div>
+<noscript>This dashboard requires JavaScript.</noscript>
+<footer>All times UTC · No connection to a real LOVI system</footer>
+</div></main>
+<dialog id="panel" aria-labelledby="panel-title"><div class="dtop"><h2 id="panel-title"></h2><button class="icon" id="close" aria-label="Close">×</button></div><div id="panel-body"></div><p class="error" id="dialog-error" role="alert"></p></dialog>
+<input type="file" accept=".json,application/json" hidden id="file">
 </body>
 </html>

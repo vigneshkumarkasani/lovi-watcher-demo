@@ -1,0 +1,1 @@
+window.IMPORT_SUMMARY = {"issued":"2026-12-27T15:31:00.312887+00:00","digest":"5be03dbf7253745ecf83a83ddee4defa42239b21c0a273387a4ef36c2467c2c6","total":500,"unconfirmed":500,"excluded":0,"confirmed":0,"statuses":{"mapped":146,"not_in_nvd":352,"hvr":2}};
