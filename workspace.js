@@ -13,7 +13,7 @@ const github="https://github.com/vigneshkumarkasani/lovi-watcher-backend";
 const api="https://api.github.com/repos/vigneshkumarkasani/lovi-watcher-backend";
 const access="https://github.com/settings/personal-access-tokens/new?name=LOVI+watcher&target_name=vigneshkumarkasani&expires_in=7&contents=read&actions=write";
 const summary=window.IMPORT_SUMMARY;
-let token="",data=null,records=[],page=1,search="",mapping="",year="",busy=false,epoch=0,view="",notice="",isError=false;
+let token="",data=null,records=[],page=1,search="",mapping="",year="",busy=false,epoch=0,view="",evidenceSearch="",notice="",isError=false;
 const panel=$("panel");
 const pill=(s,t="")=>'<span class="pill '+t+'">'+e(s)+'</span>';
 const link=(s,url)=>'<a href="'+e(url)+'" target="_blank" rel="noopener noreferrer">'+e(s)+'</a>';
@@ -66,7 +66,7 @@ async function catalog(bytes){
  return rows.map(r=>({...r,terms:[r.cve_id,r.cve_vul_description,r.source_batch,r.reason,r.research_status,...r.cpes.map(x=>x.cpe)].join(" ").toLowerCase()}));
 }
 function disconnect(){
- epoch++;token="";data=null;records=[];search="";mapping="";year="";page=1;busy=false;
+ epoch++;token="";data=null;records=[];search="";mapping="";year="";evidenceSearch="";page=1;busy=false;
  panel.close();$("panel-body").replaceChildren();report("");render();
 }
 function signIn(){
@@ -120,6 +120,7 @@ async function dispatch(body){
    if(!receipt)continue;
    data=next;busy=false;
    report(body.action==="research"?"Research "+text(receipt.status)+" · "+receipt.new+" new findings for "+body.cve+".":"Decision saved · "+text(receipt.status)+".",receipt.status==="FAILED");
+   if(body.action==="research")evidenceSearch=body.cve;
    location.hash=body.action==="research"?"evidence":body.action==="approve"?"updates":"reviews";
    render();return;
   }
@@ -150,7 +151,7 @@ function results(){
  const rows=records.filter(r=>(!mapping||r.status===mapping)&&(!year||r.cve_id.slice(4,8)===year)&&r.terms.includes(search.toLowerCase().trim()));
  const pages=Math.max(1,Math.ceil(rows.length/25));page=Math.min(page,pages);
  const selected=rows.slice((page-1)*25,page*25);
- $("results").innerHTML='<div class="between sub"><span>'+rows.length+' matching records · All unconfirmed</span><span>Page '+page+' of '+pages+'</span></div>'+
+ $("results").innerHTML='<div class="between sub"><span>'+rows.length+' matching record'+(rows.length===1?"":"s")+' · All unconfirmed</span><span>Page '+page+' of '+pages+'</span></div>'+
  table(["CVE","Vendor / product","Status","Confidence","CPEs",""],selected.map(r=>[caseBtn(r.cve_id),e(r.best_cpe.split(":").slice(3,5).join(" / ")),pill(r.status),e(r.best_confidence),r.cpes.length,button("Inspect","inspect",r.cve_id)]))+
  '<div class="pages"><span class="sub">'+(rows.length?(page-1)*25+1:0)+'–'+Math.min(page*25,rows.length)+' of '+rows.length+'</span><div class="actions">'+(page>1?button("Previous","prev"):"")+(page<pages?button("Next","next"):"")+'</div></div>';
 }
@@ -159,7 +160,7 @@ function inspect(key){
  if(!r)return;
  const {terms,...original}=r;
  const cpes=r.cpes.map((c,i)=>'<div class="card"><b>CPE '+(i+1)+' · '+e(c.confidence)+'</b><pre>'+e(c.cpe)+'</pre><p>'+e(c.basis)+" · "+e(c.source)+(c.generated?" · Generated":"")+(c.evidence_url?" · "+sourceLink(c.evidence_url):"")+'</p></div>').join("");
- show(key,'<div class="stack"><div class="row">'+pill("UNCONFIRMED","amber")+pill(r.status)+'</div><p>'+e(r.cve_vul_description)+'</p>'+details([["Source batch",r.source_batch],["Reason",r.reason||"No reason supplied"],["Research metadata",r.research_status||"Not supplied"]])+cpes+raw("Complete imported JSON",original)+'<p>Manual research sends this CVE identifier to public advisory services. It never adds it to the watchlist.</p><div class="actions">'+(data?button("Run live research","research",key,"primary"):connection())+'</div></div>');
+ show(key,'<div class="stack"><div class="row">'+pill("UNCONFIRMED","amber")+pill(r.status)+'</div><p>'+e(r.cve_vul_description)+'</p>'+details([["Source batch",r.source_batch],["Reason",r.reason||"No reason supplied"],["Research metadata",r.research_status||"Not supplied"]])+cpes+raw("Complete imported JSON",original)+'<p>Manual research sends this CVE identifier to public advisory services. It never adds it to the watchlist.</p><div class="actions">'+(data?button("Run live research","research",key,"primary")+button("View evidence","byCve",key):connection())+'</div></div>');
 }
 function evidenceDetails(item){
  return '<div class="stack"><div class="row">'+pill(item.decision.replaceAll("_"," "),item.decision==="REJECTED"?"red":item.decision==="CONFIRMED"?"green":"amber")+pill("Confidence · "+text(item.confidence))+'</div><p>'+e(item.summary)+'</p><div>'+e(item.source)+' · '+sourceLink(item.url)+'</div>'+
@@ -167,11 +168,14 @@ function evidenceDetails(item){
 }
 function evidence(){
  if(!data.evidence.length)return empty("No evidence collected","Open a record in CVE Explorer to run a manual lookup.",go("Explore CVEs","explorer","primary"));
- return section("Public-source evidence",'<p>Each row preserves the original validation decision, including after review.</p><div class="filters"><label>Filter by CVE, source or decision<input id="e-filter" type="search" placeholder="Search findings"></label></div><div id="findings"></div>');
+ return section("Public-source evidence",'<p>Each row preserves the original validation decision, including after review.</p><div class="filters"><label>Filter by CVE, source or decision<input id="e-filter" type="search" placeholder="Search findings" value="'+e(evidenceSearch)+'"></label>'+button("Clear","clearEvidence")+'</div><div id="findings"></div>');
 }
 function findings(){
- const term=$("e-filter").value.toLowerCase();
- $("findings").innerHTML=table(["CVE","Source","Finding","Original validation",""],data.evidence.filter(r=>[r.cve_id,r.source,r.kind,r.decision,text(r.decision),r.summary].join(" ").toLowerCase().includes(term)).map(r=>[caseBtn(r.cve_id),e(r.source),e(text(r.kind)),pill(text(r.decision),r.decision==="CONFIRMED"?"green":r.decision==="NEEDS_REVIEW"?"amber":"red"),button("Inspect","evidence",r.id)]));
+ evidenceSearch=$("e-filter").value;
+ const term=evidenceSearch.trim().toLowerCase();
+ const matches=data.evidence.filter(r=>[r.cve_id,r.source,r.kind,r.decision,text(r.decision),r.summary].join(" ").toLowerCase().includes(term));
+ if(!matches.length){$("findings").innerHTML=empty("No matching findings","Clear the filter to view all evidence, or check the source results in Research History.",go("Research History","history"));return}
+ $("findings").innerHTML=table(["CVE","Source","Finding","Original validation",""],matches.map(r=>[caseBtn(r.cve_id),e(r.source),e(text(r.kind)),pill(text(r.decision),r.decision==="CONFIRMED"?"green":r.decision==="NEEDS_REVIEW"?"amber":"red"),button("Inspect","evidence",r.id)]));
 }
 function reviewDialog(id){
  const p=data.reviews.find(x=>x.id===Number(id)),ev=findEvidence(p.evidence_id);
@@ -217,7 +221,7 @@ function render(){
  document.title=names[view]+" · LOVI";
  const groups={overview:"Monitoring",tracker:"Research",history:"Operations"};
  $("nav").innerHTML=Object.entries(names).map(([k,label])=>(groups[k]?'<div class="group">'+groups[k]+'</div>':"")+'<a href="#'+k+'" '+(view===k?'class="active" aria-current="page"':"")+'>'+ico(k)+e(label)+(k==="reviews"&&data?.metrics.pending?'<em>'+data.metrics.pending+'</em>':"")+'</a>').join("");
- $("actions").innerHTML=data?pill("Connected","green")+button("Refresh","refresh")+button("Disconnect","disconnect"):pill(records.length?"Local catalog":"Private backend","blue")+(view==="overview"?"":connection());
+ $("actions").innerHTML=data?pill("Connected","green")+button("Refresh","refresh")+button("Disconnect","disconnect"):pill(records.length?"Local catalog":"Private backend","blue")+(view==="watchlist"||(records.length&&view==="explorer")?connection():"");
  if(view==="overview")$("body").innerHTML=overview();
  else if(view==="explorer")$("body").innerHTML=explorer();
  else if(view==="watchlist")$("body").innerHTML=empty("No confirmed zero-days","All "+summary.unconfirmed+" imported records are unconfirmed. Manual research does not enroll a CVE in monitoring.",go("Explore CVEs","explorer","primary"));
@@ -233,6 +237,8 @@ function render(){
 }
 const operations={
  connect:signIn,refresh:sync,disconnect,dismiss:()=>report(""),file:()=>$("file").click(),
+ byCve:key=>{evidenceSearch=key;panel.close();location.hash="evidence";render()},
+ clearEvidence:()=>{evidenceSearch="";render()},
  inspect,clear:()=>{search=mapping=year="";page=1;render()},
  next:()=>{page++;results()},prev:()=>{page--;results()},
  research:key=>dispatch({action:"research",cve:key}),review:reviewDialog,
